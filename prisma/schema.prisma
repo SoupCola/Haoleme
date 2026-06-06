@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String       @id @default(cuid())
+  account      String       @unique
+  email        String       @unique
+  passwordHash String
+  deals        Deal[]
+  completions  Completion[]
+  sessions     Session[]
+  reminderLogs ReminderLog[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Deal {
+  id               String         @id @default(cuid())
+  userId           String?
+  user             User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isTemplate       Boolean        @default(false)
+  title            String
+  platform         String
+  category         String
+  scenario         String?
+  type             DealType
+  steps            String
+  url              String?
+  note             String?
+  startDate        DateTime
+  endDate          DateTime
+  recurrenceType   RecurrenceType
+  weekdays         String         @default("[]")
+  monthDays        String         @default("[]")
+  periodQuota      Int            @default(1)
+  reminderEnabled  Boolean        @default(false)
+  reminderTaskTime String         @default("09:00")
+  reminderLeadMins Int            @default(30)
+  completions      Completion[]
+  reminderLogs     ReminderLog[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model Completion {
+  id            String   @id @default(cuid())
+  userId        String
+  dealId        String
+  completedDate String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal          Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, dealId, completedDate])
+}
+
+model ReminderLog {
+  id          String         @id @default(cuid())
+  userId      String
+  dealId      String
+  taskDate    String
+  scheduledAt DateTime
+  status      ReminderStatus @default(PENDING)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal        Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+
+  @@unique([dealId, taskDate, scheduledAt])
+}
+
+enum DealType {
+  DAILY
+  ON_DEMAND
+}
+
+enum RecurrenceType {
+  DAILY
+  WEEKLY
+  MONTHLY
+  MONTHLY_QUOTA
+  YEARLY_QUOTA
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+}
